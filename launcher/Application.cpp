@@ -741,7 +741,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Memory
         m_settings->registerSetting({ "MinMemAlloc", "MinMemoryAlloc" }, 512);
         m_settings->registerSetting({ "MaxMemAlloc", "MaxMemoryAlloc" }, SysInfo::defaultMaxJvmMem());
-        m_settings->registerSetting("PermGen", 128);
         m_settings->registerSetting("LowMemWarning", true);
 
         // Java Settings
@@ -913,7 +912,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Init page provider
         {
-            m_globalSettingsProvider = std::make_unique<GenericPageProvider>(tr("Settings"));
+            m_globalSettingsProvider = std::make_unique<GenericPageProvider>("");
             m_globalSettingsProvider->addPage<LauncherPage>();
             m_globalSettingsProvider->addPage<LanguagePage>();
             m_globalSettingsProvider->addPage<AppearancePage>();
@@ -1681,6 +1680,7 @@ void Application::ShowGlobalSettings(class QWidget* parent, QString openPage)
     if (!m_globalSettingsProvider) {
         return;
     }
+    m_globalSettingsProvider->setDialogTitle(tr("Settings"));
     emit globalSettingsAboutToOpen();
     {
         SettingsObject::Lock lock(APPLICATION->settings());
@@ -1744,12 +1744,12 @@ InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, con
     auto* window = instance->window();
 
     if (window != nullptr) {
-// If the window is minimized on macOS or Windows, activate and bring it up
+// If the window is minimized, activate and bring it up
 #ifdef Q_OS_MACOS
         if (window->isMinimized()) {
             window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
         }
-#elif defined(Q_OS_WIN)
+#else
         if (window->isMinimized()) {
             window->showNormal();
         }
